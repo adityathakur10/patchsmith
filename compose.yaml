@@ -1,0 +1,29 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_DB: patchsmith
+      POSTGRES_USER: patchsmith
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-patchsmith}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patchsmith"]
+      interval: 5s
+      retries: 10
+
+  # development server: one container with the Temporal server and its web UI
+  temporal:
+    image: temporalio/temporal:1.11.0
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/home/temporal/temporal.db"]
+    ports:
+      - "127.0.0.1:7233:7233"   # the app connects here
+      - "127.0.0.1:8233:8233"   # web UI
+    volumes:
+      - temporaldata:/home/temporal
+
+volumes:
+  pgdata:
+  temporaldata:

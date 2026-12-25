@@ -1,0 +1,31 @@
+spring:
+  application:
+    name: patchsmith
+  config:
+    import: optional:file:.env[.properties]   # local secrets, ignored by git
+  temporal:
+    namespace: default
+    connection:
+      target: 127.0.0.1:7233   # the Temporal container
+  datasource:
+    url: jdbc:postgresql://localhost:5434/patchsmith
+    username: patchsmith
+    password: ${DB_PASSWORD:patchsmith}
+  jpa:
+    hibernate:
+      ddl-auto: validate   # Flyway creates the tables; Hibernate only checks them
+    open-in-view: false
+  ai:
+    model:
+      chat: openai         # Groq speaks the OpenAI API
+      embedding: none      # a local embedding model arrives in stage 4
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    openai:
+      api-key: ${GROQ_API_KEY}
+      base-url: https://api.groq.com/openai/v1
+      chat:
+        model: openai/gpt-oss-120b
