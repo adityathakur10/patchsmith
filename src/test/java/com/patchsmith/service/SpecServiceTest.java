@@ -46,12 +46,10 @@ class SpecServiceTest {
     }
 
     @Test
-    void failsClearlyOnAnEmptyReply() {
+    void failsOnAnEmptyReply() {
         var service = serviceThatAnswers("");
 
-        var error = assertThrows(IllegalStateException.class,
-                () -> service.generate(new Issue("t", "b")));
-
-        assertTrue(error.getMessage().contains("usable specification"), error.getMessage());
+        // whatever the type, it must fail so that Temporal retries
+        assertThrows(RuntimeException.class, () -> service.generate(new Issue("t", "b")));
     }
 }

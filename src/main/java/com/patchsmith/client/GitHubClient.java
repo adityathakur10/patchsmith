@@ -3,11 +3,15 @@ package com.patchsmith.client;
 import com.patchsmith.dto.Issue;
 import com.patchsmith.dto.IssueRef;
 import com.patchsmith.exception.InvalidIssueUrlException;
+import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.patchsmith.exception.IssueUnavailableException;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 
@@ -21,7 +25,9 @@ public class GitHubClient {
     private final RestClient restClient;
 
     public GitHubClient() {
-        var requestFactory = new JdkClientHttpRequestFactory();
+        // GitHub answers 301 when a repository is renamed or moved, so follow it
+        var httpClient = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build();
+        var requestFactory = new JdkClientHttpRequestFactory(httpClient);
         requestFactory.setReadTimeout(Duration.ofSeconds(20));
         this.restClient = RestClient.builder()
                 .baseUrl("https://api.github.com")
@@ -40,14 +46,23 @@ public class GitHubClient {
     }
 
     public Issue fetchIssue(IssueRef ref) {
-        JsonNode json = restClient.get()
-                .uri("/repos/{owner}/{repo}/issues/{number}", ref.owner(), ref.repo(), ref.number())
-                .retrieve()
-                .body(JsonNode.class);
+        JsonNode json;
+        try {
+            json = restClient.get()
+                    .uri("/repos/{owner}/{repo}/issues/{number}", ref.owner(), ref.repo(), ref.number())
+                    .retrieve()
+                    .body(JsonNode.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new IssueUnavailableException("Github has no issue at this link");
+        }
         // GitHub serves pull requests from the same endpoint
         if (json.has("pull_request")) {
-            throw new IllegalStateException("This link is a pull request, not an issue");
+            throw new IssueUnavailableException("This link is a pull request, not an issue");
         }
-        return new Issue(json.path("title").asString(""), json.path("body").asString(""));
+        String title = json.path("title").asString("");
+        if (title.isBlank()) { // every real issue has a title
+            throw new IllegalStateException("GitHub did not return an issue for this link");
+        }
+        return new Issue(title, json.path("body").asString(""));
     }
 }

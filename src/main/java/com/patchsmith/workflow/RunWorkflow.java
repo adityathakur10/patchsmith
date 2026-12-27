@@ -7,6 +7,9 @@ import io.temporal.workflow.WorkflowMethod;
 @WorkflowInterface
 public interface RunWorkflow {
 
+    /** The queue the workflow is started on and the worker watches. */
+    String TASK_QUEUE = "patchsmith-runs";
+
     @WorkflowMethod
     void process(Long runId, String issueUrl);
 }

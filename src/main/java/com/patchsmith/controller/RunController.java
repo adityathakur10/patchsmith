@@ -18,7 +18,7 @@ public class RunController {
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
+    @ResponseStatus(HttpStatus.ACCEPTED)
     public RunResponse create(@Valid @RequestBody CreateRunRequest request) {
         return runService.create(request.issueUrl());
     }

@@ -5,6 +5,8 @@ spring:
     import: optional:file:.env[.properties]   # local secrets, ignored by git
   temporal:
     namespace: default
+    workers-auto-discovery:
+      packages: com.patchsmith.workflow   # where to look for workflows and activities
     connection:
       target: 127.0.0.1:7233   # the Temporal container
   datasource:
